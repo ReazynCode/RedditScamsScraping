@@ -11,7 +11,7 @@ from io import BytesIO #Reads memory from file
 
 
 def load_data():
-    data_set = pd.read_csv('scam_posts.csv', usecols=["body", "url"]chunksize=600)
+    data_set = pd.read_csv('scam_posts.csv', usecols=["body", "url"], chunksize=600)
     clean_rows = []
     clean_images = []
     limit = 1000
@@ -19,12 +19,14 @@ def load_data():
 
     for chunk in data_set:
         # Apply filter
-        filtered = chunk[chunk["body"].apply(
-            lambda x: "[deleted]" not in str(x).lower() and "[removed]" not in str(x).lower()
-        )]
-        filteredimage = chunk[chunk["url"].apply(lambda x: str(x).lower().endswith("jpg"))]
-        for index, row in filteredimage.iterrows(): 
-            url = row["url"]
+        filtered = chunk[chunk["body"].apply(lambda x: "[deleted]" not in str(x).lower() and "[removed]" not in str(x).lower())]  
+        if(total + len(filtered) >= limit): #Calculation to get the set amount of filters 
+            filtered = filtered.head(limit - total)  #How much u have left before filtered hits the limit 
+        
+        for index, row in filtered.iterrows(): 
+            body = row["body"]
+            url = row["url"].strip()
+            image_text = ""
             if(url.lower().endswith("jpg")): 
                 try:
                     r = requests.get(url, auth=('user', 'pass'))
@@ -41,34 +43,27 @@ def load_data():
                         if(image_text == ""):
                             pass 
                         else: 
-                            image_text.strip()
-                            image_text.split()
-                            clean_images.append(image_text)
-
+                            image_text = image_text.strip()
 
                 except requests.exceptions.RequestException:
                     pass
-
-        #Removing Na from the dataset
-        filtered = filtered[filtered["body"].notna() & ["url"].notna()]
-
-        if(total + len(filtered) >= limit): 
-            filtered = filtered.head(limit - total)
-        clean_rows.append(filtered)
+            if body or image_text: 
+                clean_rows.append({"body":body, "image": image_text})
+                        
         total += len(filtered)
         if(total >= limit):
             break
 
-    final_df = pd.concat(clean_rows, ignore_index=True)
+    final_df = pd.DataFrame(clean_rows, ignore_index=True)
     create_file(final_df)
 
 
 def create_file(data_set): 
     with open('spam.csv', 'w', newline='', encoding= 'utf-8') as file: 
         writer = csv.writer(file)
-        writer.writerow(["body"])
-        for row in data_set["body"]: 
-            writer.writerow([row])
+        writer.writerow(["body", "image"])
+        for index, row in data_set.iterrows(): 
+            writer.writerow([row["body"], row["image"]])
 
 load_data()
 
