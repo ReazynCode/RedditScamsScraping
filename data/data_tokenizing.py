@@ -7,7 +7,9 @@ import pytesseract
 import cv2 
 from PIL import Image 
 import requests 
-from io import BytesIO #Reads memory from file 
+from io import BytesIO #Reads memory from file
+
+
 
 
 def load_data():
@@ -31,7 +33,7 @@ def load_data():
                 try:
                     r = requests.get(url, auth=('user', 'pass'))
                     if(r.status_code != 200): 
-                        r = requests.get(url, auth=('user, pass'))
+                        r = requests.get(url, auth=('user', 'pass'))
                         if(r.status_code != 200):
                             pass 
                     else:
@@ -54,7 +56,8 @@ def load_data():
         if(total >= limit):
             break
 
-    final_df = pd.DataFrame(clean_rows, ignore_index=True)
+    final_df = pd.DataFrame(clean_rows)
+    final_df.reset_index(drop = True, inplace = True)
     create_file(final_df)
 
 
