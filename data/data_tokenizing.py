@@ -9,7 +9,18 @@ from PIL import Image
 import requests 
 from io import BytesIO #Reads memory from file
 import re 
-import praw 
+import praw
+import json 
+
+
+#Look at several images of gallarys and implement them with API 
+#Imgur API 
+#Random coverage 
+#Commenting in his way 
+#Link processing 
+#More flexiable image 
+#90 percent accurate 
+
 
 
 
@@ -24,7 +35,7 @@ def normalize(text):
     text = text.replace("\n", " ").replace("\r", " ")
     text = ' '.join(text.split())
     return text
-
+#url detect to get links 
 def clean_reddit_format(text):
     text = re.sub(r"\*\*(.*?)\*\*", r"\1", text)
     text = re.sub(r"\*(.*?)\*", r"\1", text)
@@ -44,16 +55,16 @@ def clean_text(text):
 def preprocess_and_ocr(pil_img):
 
     #  Convert to grayscale
-    pil_img = pil_img.convert("L")  # L mode = grayscale
+    pil_img = pil_img.convert("L")  #  grayscale
     img = np.array(pil_img)
 
-    #  Simple light sharpening (skip bilateral filter)
+    #  Simple light sharpening 
     kernel = np.array([[0, -1, 0],
                        [-1, 5,-1],
                        [0, -1, 0]])
     img = cv2.filter2D(img, -1, kernel)
 
-    #  Resize (light upscaling)
+    #Resizing
     img = cv2.resize(img, None, fx=1.5, fy=1.5, interpolation=cv2.INTER_CUBIC)
 
     # Binary threshold (no inversion needed here)
@@ -67,10 +78,9 @@ def preprocess_and_ocr(pil_img):
 
 def load_data():
     data_set = pd.read_csv('scam_posts.csv', usecols=["body", "url", "title"], chunksize=600)
-    clean_rows = []
-    clean_images = []
     limit = 1000
     total = 0 
+    clean_rows = []
 
     for chunk in data_set:
         # Apply filter
@@ -82,8 +92,20 @@ def load_data():
             body = clean_text(row["body"])
             url = row["url"].strip()
             title = row["title"]
-
+            gallery_urls = {}
             image_text = ""
+            if("gallery" in url.lower()):
+                reddit = praw.Reddit(client_id = "", client_secret = "", username =  "", user_agent="", password = "") #use your own 
+                image_link = reddit.submission(url= url) #Making the praw API call to retreive information about the link 
+                new_link = ""
+                if hasattr(image_link, "media_metadata") and image_link.media_metadata: 
+                    for index, image in enumerate(image_link.media_metadata.values()):
+                        if image["s"]: #source dictionary 
+                            new_link = image["s"]["u"] #dictionary of the url link of the image that I can use for OCR
+                            gallery_urls[index] = image                      
+                        else: 
+                            print("There is no link")
+                         
             if(url.lower().endswith("jpg") or url.lower().endswith("png") or "imgur" in url.lower()): 
                 try:
                     r = requests.get(url, auth=('user', 'pass'))
@@ -105,9 +127,9 @@ def load_data():
                 except requests.exceptions.RequestException:
                     pass
             if body or image_text: 
-                 #if body == "nan" and image_text.strip() == "": 
-                    #continue 
-                clean_rows.append({"body":body, "image": image_text, "title": title})
+                 if body == "nan" and image_text.strip() == "": 
+                    continue 
+                 clean_rows.append({"body":body, "image": image_text, "title": title})
                         
         total += len(filtered)
         if(total >= limit):
@@ -126,6 +148,7 @@ def create_file(data_set):
         for index, row in data_set.iterrows(): 
             writer.writerow([row["body"], row["image"], row["title"]])
 
+    
 load_data()
 
 
