@@ -13,11 +13,8 @@ import praw
 import json 
 
 
-#Look at several images of gallarys and implement them with API 
 #Imgur API 
 #Random coverage 
-#Commenting in his way 
-#Link processing 
 #More flexiable image 
 #90 percent accurate 
 
@@ -78,7 +75,7 @@ def preprocess_and_ocr(pil_img):
 
 def load_data():
     data_set = pd.read_csv('scam_posts.csv', usecols=["body", "url", "title"], chunksize=600)
-    limit = 1000
+    limit = 2000
     total = 0 
     clean_rows = []
 
@@ -102,35 +99,65 @@ def load_data():
                     for index, image in enumerate(image_link.media_metadata.values()):
                         if image["s"]: #source dictionary 
                             new_link = image["s"]["u"] #dictionary of the url link of the image that I can use for OCR
-                            gallery_urls[index] = image                      
+                            gallery_urls[index] = new_link
                         else: 
                             print("There is no link")
-                         
-            if(url.lower().endswith("jpg") or url.lower().endswith("png") or "imgur" in url.lower()): 
-                try:
-                    r = requests.get(url, auth=('user', 'pass'))
-                    if(r.status_code != 200): 
-                        r = requests.get(url, auth=('user', 'pass'))
-                        if(r.status_code != 200):
-                            pass 
-                    else:
-                        image_data = r.content #read the bytes of the data
-                        image_file = BytesIO(image_data) #Put it as an object in BytesIO
-                        image = Image.open(image_file)
-                        image_text = preprocess_and_ocr(image)      #Use open CV to fully preprocess if accuracy isn't right 
-                        image_text = clean_text(image_text)
-                        if(image_text == ""):
-                            pass 
-                        else: 
-                            image_text = image_text.strip()
-
-                except requests.exceptions.RequestException:
-                    pass
-            if body or image_text: 
-                 if body == "nan" and image_text.strip() == "": 
+                print(gallery_urls)
+                if not gallery_urls:   #no url exists have this check to save time complexity 
                     continue 
-                 clean_rows.append({"body":body, "image": image_text, "title": title})
+
+                for image in gallery_urls.values(): 
+                    if(("jpg") in image.lower() or ("png") in image.lower() or "imgur" in image.lower()):
+                        try:
+                            r = requests.get(image, auth=('user', 'pass'))
+                            if(r.status_code != 200): 
+                                r = requests.get(image, auth=('user', 'pass'))
+                                if(r.status_code != 200):
+                                    continue
+                            else:
+                                image_data = r.content #read the bytes of the data
+                                image_file = BytesIO(image_data) #Put it as an object in BytesIO
+                                image = Image.open(image_file)
+                                image_text = preprocess_and_ocr(image)      #Use open CV to fully preprocess if accuracy isn't right 
+                                image_text = clean_text(image_text)
+                                if(image_text.strip() == ""):
+                                    continue 
+                                else: 
+                                    image_text = image_text.strip()
+
+                        except requests.exceptions.RequestException:
+                            continue
+                        if body or image_text: 
+                            if body == "nan" and image_text.strip() == "": 
+                                continue 
+                            clean_rows.append({"body":body, "image": image_text, "title": title})
                         
+            else:      
+                if(url.lower().endswith("jpg") or url.lower().endswith("png") or "imgur" in url.lower()): 
+                    try:
+                        r = requests.get(url, auth=('user', 'pass'))
+                        if(r.status_code != 200): 
+                            r = requests.get(url, auth=('user', 'pass'))
+                            if(r.status_code != 200):
+                                continue 
+                        else:
+                            image_data = r.content #read the bytes of the data
+                            image_file = BytesIO(image_data) #Put it as an object in BytesIO
+                            image = Image.open(image_file)
+                            image_text = preprocess_and_ocr(image)      #Use open CV to fully preprocess if accuracy isn't right 
+                            image_text = clean_text(image_text)
+                            if(image_text.strip() == ""):
+                                continue 
+                            else: 
+                                image_text = image_text.strip()
+
+                    except requests.exceptions.RequestException:
+                        continue
+                if body or image_text: 
+                    if body == "nan" and image_text.strip() == "": 
+                        continue 
+                    clean_rows.append({"body":body, "image": image_text, "title": title})
+                            
         total += len(filtered)
         if(total >= limit):
             break
