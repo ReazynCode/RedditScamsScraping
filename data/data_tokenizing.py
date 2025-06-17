@@ -13,8 +13,9 @@ import praw
 import json 
 
 
-#Imgur API 
+#Imgur API and implementation; implement this using a case here I can add the jpg at the end of the link and then the other thing at the beginning?  
 #Random coverage 
+#impementing reading links that can be in the body.If links in body exist just put them in the image category. Make the json 
 #More flexiable image 
 #90 percent accurate 
 
@@ -75,7 +76,7 @@ def preprocess_and_ocr(pil_img):
 
 def load_data():
     data_set = pd.read_csv('scam_posts.csv', usecols=["body", "url", "title"], chunksize=600)
-    limit = 2000
+    limit = 200
     total = 0 
     clean_rows = []
 
@@ -91,18 +92,18 @@ def load_data():
             title = row["title"]
             gallery_urls = {}
             image_text = ""
-            if("gallery" in url.lower()):
+            if("reddit" in url.lower() and "gallery" in url.lower()):
                 reddit = praw.Reddit(client_id = "", client_secret = "", username =  "", user_agent="", password = "") #use your own 
                 image_link = reddit.submission(url= url) #Making the praw API call to retreive information about the link 
                 new_link = ""
                 if hasattr(image_link, "media_metadata") and image_link.media_metadata: 
                     for index, image in enumerate(image_link.media_metadata.values()):
-                        if image["s"]: #source dictionary 
+                        if image["s"] and image["s"].get("u"): #source dictionary 
                             new_link = image["s"]["u"] #dictionary of the url link of the image that I can use for OCR
                             gallery_urls[index] = new_link
                         else: 
                             print("There is no link")
-                print(gallery_urls)
+                            continue
                 if not gallery_urls:   #no url exists have this check to save time complexity 
                     continue 
 
@@ -131,7 +132,73 @@ def load_data():
                             if body == "nan" and image_text.strip() == "": 
                                 continue 
                             clean_rows.append({"body":body, "image": image_text, "title": title})
-                        
+            
+            elif ("imgur" in url.lower() and "gallery" in url.lower()):
+                imgur_images = {}
+                headers = {"Authorization":"Client-ID a45ba3dbcd90964" }
+                gallery_id = url.strip("/").split("/")[-1] #syntax for imgur api 
+                api_url =  f"https://api.imgur.com/3/gallery/{gallery_id}" #syntax 
+                try:
+                    r = requests.get(api_url, headers= headers)
+                    if(r.status_code == 404):
+                        print("Page doesnt exist")
+                    elif(r.status_code != 200):
+                        r = requests.get(url, headers = headers)
+                        if(r.status_code != 200):
+                            print("baaa")
+                            continue 
+                    else: 
+                        data = r.json() #when you do an api call it returns a json file back    
+                        print(r.json())
+                        if data["data"] and "images" in data["data"]: 
+                            for value in data["data"]["images"]:
+                                if("link" in value and data["data"]["images_count"] > 1):                                       
+                                    for(key_index), vals in enumerate(value["link"]):
+                                        imgur_images[key_index] = vals
+                                        print("worked for multiple links")
+                                        print(imgur_images)
+                                else: 
+                                    if("link" in value): 
+                                        imgur_images[0] = value["link"]
+                                        print("Worked for singular link")
+                                        print(imgur_images)
+                        if not imgur_images:
+                            print("failed")
+                            continue 
+                        else: 
+                            for image in imgur_images.values(): 
+                                if(("jpg") in image.lower() or ("png") in image.lower() or "imgur" in image.lower()):
+                                    try:
+                                        r = requests.get(image, auth=('user', 'pass'))
+                                        if(r.status_code == 404):
+                                            print("Page doesnt exist")
+                                            continue
+                                        elif(r.status_code != 200): 
+                                            r = requests.get(image, auth=('user', 'pass'))
+                                            if(r.status_code != 200):
+                                                continue
+                                        else:
+                                            image_data = r.content #read the bytes of the data
+                                            image_file = BytesIO(image_data) #Put it as an object in BytesIO
+                                            image = Image.open(image_file)
+                                            image_text = preprocess_and_ocr(image)      #Use open CV to fully preprocess if accuracy isn't right 
+                                            image_text = clean_text(image_text)
+                                            if(image_text.strip() == ""):
+                                                continue 
+                                            else: 
+                                                image_text = image_text.strip()
+
+                                    except requests.exceptions.RequestException:
+                                        continue
+                                    if body or image_text: 
+                                        if body == "nan" and image_text.strip() == "": 
+                                            continue 
+                                        clean_rows.append({"body":body, "image": image_text, "title": title})
+            
+                except requests.exceptions.RequestException:
+                    continue
+
+
             else:      
                 if(url.lower().endswith("jpg") or url.lower().endswith("png") or "imgur" in url.lower()): 
                     try:
