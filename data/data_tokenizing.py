@@ -100,7 +100,7 @@ def load_data():
             
             if("reddit" in url.lower() and "gallery" in url.lower()):
                 url = url.strip("()") #Remove ones that have the parenthesis
-                reddit = praw.Reddit(client_id = "C8jIU8fXxT5i8JLSTHzmRw", client_secret = "Y5Q8oMMEXO6UpVkN_GY9Lg9KGVjbUA", username =  "Sea-Job8703", user_agent="windows:my_reddit_script:v1.0 (by /u/Sea-Job8703)", password = "jessejamie1")
+                reddit = praw.Reddit(client_id = "", client_secret = "", username =  "", user_agent="", password = "")
                 image_link = reddit.submission(url= url)
                 new_link = ""
                 if hasattr(image_link, "media_metadata") and image_link.media_metadata: 
