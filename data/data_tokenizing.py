@@ -12,46 +12,86 @@ import re
 import praw
 import json
 import time 
-import random 
+import random
+import configparser 
+from datetime import datetime 
 
 #6/18 implement checks for multiple gallerys and also implement random and test ocr for imgur. 
 #Imgur API and implementation; implement this using a case here I can add the jpg at the end of the link and then the other thing at the beginning?  
 #Random coverage 
 #impementing reading links that can be in the body.If links in body exist just put them in the image category. Make the json 
 #More flexiable image 
-#90 percent accurate 
+#90 percent accurate
+#url detect to get links 
 
 
 
+'''
+input: string text 
+output: fixed string text 
+This function fixes the incoding by encoding utf-8 characters that 
+were potentially interpreted as LAtin-1 
 
+
+'''
 def fix_encoding(text):
     try:
         return text.encode('latin1').decode('utf-8')
     except:
         return text
 
+'''
+Input: string text
+output: string text 
+
+This function makes all of the text into one line for easier csv file reading 
+'''
 def normalize(text):
     text = str(text).lower()
     text = text.replace("\n", " ").replace("\r", " ")
     text = ' '.join(text.split())
     return text
-#url detect to get links 
+
+
+'''
+Input: Text 
+Output: text 
+
+This function provides clean reddit formatting. 
+'''
 def clean_reddit_format(text):
-    text = re.sub(r"\*\*(.*?)\*\*", r"\1", text)
-    text = re.sub(r"\*(.*?)\*", r"\1", text)
-    text = re.sub(r"\[(.*?)\]\(.*?\)", r"\1", text)
-    text = re.sub(r"^\>+", '', text, flags=re.MULTILINE)
-    text = re.sub(r"http\S+", "", text)  # remove links
+    text = re.sub(r"\*\*(.*?)\*\*", r"\1", text) #Removes bold text 
+    text = re.sub(r"\*(.*?)\*", r"\1", text) #Removes italic formatting 
+    text = re.sub(r"^\>+", '', text, flags=re.MULTILINE) #Reddit quote formatting 
     return text
 
 
+''''
+Input: string Text 
+Output: string Text 
 
+This function cleans the text by adding encoding for emojis and other special characters.
+It uses the normalize function to make the text into one row instead of having new line spaces which will make the file 
+hard to read. 
+Uses the clean reddit format function to remove all of the special characters from reddit so its easy to read. 
+Is a calling function. 
+'''
 def clean_text(text):
     text = fix_encoding(text)
     text = normalize(text)
     text = clean_reddit_format(text)
     return text
 
+
+"""
+Input: Image 
+Output: Text included from the image from the OCR 
+
+This function uses preprocessing and OCR to extract the text from the images
+
+This is the source for the kernel sharpening matrix: 
+https://docs.aspose.com/imaging/python-net/developer-guide/manipulating-images/kernel-filters/sharpen-filter/
+"""
 def preprocess_and_ocr(pil_img):
 
     #  Convert to grayscale
@@ -67,7 +107,7 @@ def preprocess_and_ocr(pil_img):
     #Resizing
     img = cv2.resize(img, None, fx=1.5, fy=1.5, interpolation=cv2.INTER_CUBIC)
 
-    # Binary threshold (no inversion needed here)
+    # Binary threshold 
     _, img = cv2.threshold(img, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 
     # back to PIL and OCR
@@ -75,6 +115,14 @@ def preprocess_and_ocr(pil_img):
     text = pytesseract.image_to_string(processed_img, config="--psm 6")  # Assume block of text
     return text.strip()
 
+
+'''
+Input: None 
+output: Loaded dataframe
+
+This function uses web scrapping and text cleaning/filtering to create a dataset of reddit scam messages 
+
+'''
 def load_data():
     random.seed()
     
@@ -99,8 +147,14 @@ def load_data():
             image_text = ""
             
             if("reddit" in url.lower() and "gallery" in url.lower()):
-                url = url.strip("()") #Remove ones that have the parenthesis
-                reddit = praw.Reddit(client_id = "", client_secret = "", username =  "", user_agent="", password = "")
+                url = url.strip("()")
+                config = configparser.ConfigParser()
+                config.sections()
+                config.read('praw.ini') #Remove ones that have the parenthesis
+                reddit = praw.Reddit(
+                client_id=config["OAuth"]["client_id"],
+                client_secret=config["OAuth"]["client_secret"],
+                user_agent=config["OAuth"]["user_agent"],username = config["OAuth"]["username"], password = config["OAuth"]["password"])
                 image_link = reddit.submission(url= url)
                 new_link = ""
                 if hasattr(image_link, "media_metadata") and image_link.media_metadata: 
@@ -239,6 +293,13 @@ def load_data():
     create_file(final_df)
 
 
+
+'''
+Input: Data_set in a dataframe 
+Output: CSV file 
+
+This function creates a CSV file from the dataframe we have 
+'''
 def create_file(data_set): 
     with open('spam.csv', 'w', newline='', encoding= 'utf-8') as file: 
         writer = csv.writer(file)
