@@ -139,7 +139,7 @@ def load_data():
     data_set = list(pd.read_csv('scam_posts.csv', usecols=["body", "url", "title"], chunksize=600))
     random.shuffle(data_set)
     
-    limit = 400
+    limit = 100
     total = 0
     clean_rows = []
 
@@ -182,12 +182,12 @@ def load_data():
 
 
 def body_url(body) :
-    extracted_urls = []
+    extracted_urls = []    
     words = body.split()
-    if("png" in body.lower() or "jpg" in body.lower()): 
+    if("png" in body.lower() or "jpg" in body.lower()): #If the body url is an image 
             for word in words: 
                 if word.startswith("https://"):
-                    url = word.rstrip("?",".","!","?",";")
+                    url = word.rstrip("?,.,!,?,;")
 
                     if("imgur" in url.lower() and "gallery" in url.lower()): 
                         image_text = imgur_gallery(url)
@@ -203,7 +203,10 @@ def body_url(body) :
                             extracted_urls.append(image_text)
     else:
         for word in words: 
-            if any(keyword )        
+            if any(keyword in word.lower() for keyword in ["https", "www", ".com", ]):
+                extracted_urls.append(word)
+    return extracted_urls
+
 
 
 
