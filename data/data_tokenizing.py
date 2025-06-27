@@ -25,8 +25,9 @@ IMGUR_API =  {"Authorization":"Client-ID a45ba3dbcd90964" } #Secret need to fix 
 #impementing reading links that can be in the body.If links in body exist just put them in the image category. Make the json 
 #More flexiable image 
 #90 percent accurate
-#url detect to get links 
-
+#url detect to get links
+# Find urls in the OCR to see what they are being linked to  
+#possibly implement the url-extract library 
 
 
 '''
@@ -361,7 +362,62 @@ def create_file(data_set):
             body_url_str = "; ".join(row["body_url"] if row["body_url"] else [])
             writer.writerow([row["body"], row["image"], row["title"], body_url_str])
 
-    
+def body_url(body) :
+    extracted_urls = []    
+    words = body.split()
+    if("png" in body.lower() or "jpg" in body.lower()): #If the body url is an image 
+            for word in words: 
+                if word.startswith("https://"):
+                    url = word.rstrip("?,.,!,?,;")
+
+                    if("imgur" in url.lower() and "gallery" in url.lower()): 
+                        image_text = imgur_gallery(url)
+                        if(image_text): 
+                            extracted_urls.append(image_text)
+                    elif("reddit" in url.lower() and "gallery" in url.lower()): 
+                        image_text = reddit_gallery(url)
+                        if(image_text): 
+                            extracted_urls.append(image_text)
+                    else: 
+                        image_text = non_gallery(url)
+                        if image_text: 
+                            extracted_urls.append(image_text)
+    else:
+        for word in words: 
+            if any(keyword in word.lower() for keyword in ["https", "www", ".com", ]):
+                extracted_urls.append(word)
+    return extracted_urls
+
+
+'''
+This file is made to create a dataset with the ocr to implement into the all posts coding 
+'''
+
+
+def ocr_filtered(filtered): #Make another argument of the reddit post so I can pass that 
+    url = filtered
+    image_text = ""
+    config = configparser.ConfigParser()
+    config.sections()
+    config.read('praw.ini') #Remove ones that have the parenthesis
+    reddit = praw.Reddit(
+    client_id=config["OAuth"]["client_id"],
+    client_secret=config["OAuth"]["client_secret"],
+    user_agent=config["OAuth"]["user_agent"],username = config["OAuth"]["username"], password = config["OAuth"]["password"]) 
+    if("reddit" in url.lower() and "gallery" in url.lower()):
+        image_text = reddit_gallery(reddit,url)
+    elif ("imgur" in url.lower() and "gallery" in url.lower()):
+        image_text = imgur_gallery(url)     
+    elif(url.lower().endswith("jpg") or url.lower().endswith("png") or "imgur" in url.lower()):
+        image_text = non_gallery(url) 
+
+    return image_text 
+
+
+
+
+
+
 load_data()
 
 
