@@ -394,23 +394,17 @@ This file is made to create a dataset with the ocr to implement into the all pos
 '''
 
 
-def ocr_filtered(filtered): #Make another argument of the reddit post so I can pass that 
-    url = filtered
+def ocr_filtered(filtered, reddit): #Make another argument of the reddit post so I can pass that 
+    url = filtered.strip()
     image_text = ""
-    config = configparser.ConfigParser()
-    config.sections()
-    config.read('praw.ini') #Remove ones that have the parenthesis
-    reddit = praw.Reddit(
-    client_id=config["OAuth"]["client_id"],
-    client_secret=config["OAuth"]["client_secret"],
-    user_agent=config["OAuth"]["user_agent"],username = config["OAuth"]["username"], password = config["OAuth"]["password"]) 
     if("reddit" in url.lower() and "gallery" in url.lower()):
         image_text = reddit_gallery(reddit,url)
     elif ("imgur" in url.lower() and "gallery" in url.lower()):
         image_text = imgur_gallery(url)     
     elif(url.lower().endswith("jpg") or url.lower().endswith("png") or "imgur" in url.lower()):
         image_text = non_gallery(url) 
-
+    else: 
+        return ""
     return image_text 
 
 
@@ -418,6 +412,10 @@ def ocr_filtered(filtered): #Make another argument of the reddit post so I can p
 
 
 
-load_data()
+
+
+
+if __name__ == "__main__":
+    load_data()
 
 
