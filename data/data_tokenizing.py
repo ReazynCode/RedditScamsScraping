@@ -137,10 +137,10 @@ def load_data():
     user_agent=config["OAuth"]["user_agent"],username = config["OAuth"]["username"], password = config["OAuth"]["password"])
     random.seed()
     
-    data_set = list(pd.read_csv('scam_posts.csv', usecols=["body", "url", "title"], chunksize=600))
+    data_set = list(pd.read_csv('scam_posts.csv', usecols=["body", "url", "title"], chunksize=10000))
     random.shuffle(data_set)
     
-    limit = 100
+    limit = 300 
     total = 0
     clean_rows = []
 
@@ -217,9 +217,7 @@ def non_gallery(url):
         url = url.strip("()")
         try:
             r = requests.get(url, auth=('user', 'pass'))
-            if(r.status_code != 200): 
-                r = requests.get(url, auth=('user', 'pass'))
-                if(r.status_code != 200):
+            if(r.status_code != 200 or not r.headers.get("content-type", "").startswith("image")): 
                     return ""
             else:
                 image_data = r.content
@@ -259,7 +257,7 @@ def reddit_gallery(reddit, url ):
             if(("jpg") in image.lower() or ("png") in image.lower() or "imgur" in image.lower()):
                 try:
                     r = requests.get(image, auth=('user', 'pass'))
-                    if(r.status_code != 200): 
+                    if(r.status_code != 200 or not r.headers.get("content-type", "").startswith("image")): 
                         r = requests.get(image, auth=('user', 'pass'))
                         if(r.status_code != 200):
                             continue
