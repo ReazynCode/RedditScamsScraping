@@ -84,5 +84,4 @@ End-to-end pipeline for classifying Reddit scam posts using an LLM (Ollama) and 
 
 ---
 
-For more details, see the docstrings and comments in each file. If you have questions or issues, open an issue in the repository.4. **Run Data Preparation:**
-   - Use `data_tokenizing.py` to generate datasets with OCR and cleaned text.
+For more details, see the docstrings and comments in each file. If you have questions or issues, open an issue in the repository.
