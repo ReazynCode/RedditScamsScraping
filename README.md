@@ -86,21 +86,3 @@ End-to-end pipeline for classifying Reddit scam posts using an LLM (Ollama) and 
 
 For more details, see the docstrings and comments in each file. If you have questions or issues, open an issue in the repository.4. **Run Data Preparation:**
    - Use `data_tokenizing.py` to generate datasets with OCR and cleaned text.
-
-5. **Train and Evaluate Models:**
-   - Open and run the notebooks:
-     - `spam_type_model.ipynb` for traditional ML.
-     - `spam_type_model_bert.ipynb` for BERT/Roberta models.
-     - `test_model.ipynb` for the LLM + BERT pipeline and scam message extraction.
-
----
-
-## Notes
-
-- OCR extraction requires Tesseract to be installed and available in your PATH.
-- Some notebooks require GPU for deep learning models (BERT/Roberta).
-- The project is designed for research and educational purposes to help identify and analyze scam communication patterns on Reddit.
-
----
-
-For more details, see the docstrings and comments in each file. If you have questions or issues, open an issue in the repository.
