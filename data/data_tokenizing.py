@@ -16,18 +16,15 @@ import random
 import configparser 
 from datetime import datetime 
 
-API_KEY  = "https://api.imgur.com/3/gallery/"
-IMGUR_API =  {"Authorization":"Client-ID a45ba3dbcd90964" } #Secret need to fix this 
 
-#6/18 implement checks for multiple gallerys and also implement random and test ocr for imgur. 
-#Imgur API and implementation; implement this using a case here I can add the jpg at the end of the link and then the other thing at the beginning?  
-#Random coverage 
-#impementing reading links that can be in the body.If links in body exist just put them in the image category. Make the json 
-#More flexiable image 
-#90 percent accurate
-#url detect to get links
-# Find urls in the OCR to see what they are being linked to  
-#possibly implement the url-extract library 
+'''
+This file is made to create a dataset with the ocr to implement into the all posts coding 
+'''
+
+
+API_KEY  = "https://api.imgur.com/3/gallery/"
+IMGUR_API =  {"Authorization":"Client-ID a45ba3dbcd90964" } 
+
 
 
 '''
@@ -140,7 +137,7 @@ def load_data():
     data_set = list(pd.read_csv('scam_posts.csv', usecols=["body", "url", "title"], chunksize=10000))
     random.shuffle(data_set)
     
-    limit = 300 
+    limit = 100
     total = 0
     clean_rows = []
 
@@ -181,38 +178,13 @@ def load_data():
     create_file(final_df)
 
 
+'''
+Input: url for the image relating to non gallery 
 
-def body_url(body) :
-    extracted_urls = []    
-    words = body.split()
-    if("png" in body.lower() or "jpg" in body.lower()): #If the body url is an image 
-            for word in words: 
-                if word.startswith("https://"):
-                    url = word.rstrip("?,.,!,?,;")
+output: The OCR image of the non_gallery image 
 
-                    if("imgur" in url.lower() and "gallery" in url.lower()): 
-                        image_text = imgur_gallery(url)
-                        if(image_text): 
-                            extracted_urls.append(image_text)
-                    elif("reddit" in url.lower() and "gallery" in url.lower()): 
-                        image_text = reddit_gallery(url)
-                        if(image_text): 
-                            extracted_urls.append(image_text)
-                    else: 
-                        image_text = non_gallery(url)
-                        if image_text: 
-                            extracted_urls.append(image_text)
-    else:
-        for word in words: 
-            if any(keyword in word.lower() for keyword in ["https", "www", ".com", ]):
-                extracted_urls.append(word)
-    return extracted_urls
-
-
-
-
-
-
+This function uses a URL that isn't related to any of the gallery ones and OCR's it. 
+'''
 def non_gallery(url):
         url = url.strip("()")
         try:
@@ -234,7 +206,15 @@ def non_gallery(url):
             return ""
             
 
+'''
+Input: reddit api and the url of the image 
 
+output: OCR'd reddit gallery images.
+
+This function takes the link from the reddit gallery and uses OCR on that image with the API. 
+
+
+'''
 def reddit_gallery(reddit, url ):
     time.sleep(5)
     try: 
@@ -285,6 +265,14 @@ def reddit_gallery(reddit, url ):
         print("Gallery error") 
         return ""
 
+
+'''
+input: The URL of an imgur relating to IMGUR 
+
+output: The OCR'd image of the imgur gallery 
+
+This function recieves the IMGUR link and uses OCR on it to get the image content. 
+'''
 def imgur_gallery(url):
     url = url.strip("()")
     imgur_images = {}
@@ -360,6 +348,12 @@ def create_file(data_set):
             body_url_str = "; ".join(row["body_url"] if row["body_url"] else [])
             writer.writerow([row["body"], row["image"], row["title"], body_url_str])
 
+
+'''
+input: The body 
+
+output: The body url being sent to the function it is related too 
+'''
 def body_url(body) :
     extracted_urls = []    
     words = body.split()
@@ -387,11 +381,13 @@ def body_url(body) :
     return extracted_urls
 
 
-'''
-This file is made to create a dataset with the ocr to implement into the all posts coding 
-'''
 
 
+'''
+input: url and the reddit api 
+
+output: The OCR'd url 
+'''
 def ocr_filtered(filtered, reddit): #Make another argument of the reddit post so I can pass that 
     url = filtered.strip()
     image_text = ""
