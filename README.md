@@ -1,7 +1,7 @@
 
 # RedditScamsScrapping
 
-RedditScamsScrapping is a pipeline for classifying, analyzing, and extracting scam-related content from Reddit posts. It combines traditional machine learning, deep learning (BERT/Roberta), and large language models (LLMs) to identify scam communication channels and extract scam message content. The project includes data collection, preprocessing, OCR extraction, and model evaluation.
+RedditScamsScrapping is a pipeline for classifying, analyzing, and extracting scam-related content from Reddit posts. It combines traditional machine learning, deep learning (BERT/Roberta), and large language models (LLMs) to identify scam communication channels and extract scam message content. The project includes data collection, preprocessing, OCR extraction, and model evaluation. Project was created in Cylab at Carnegie Mellon University. 
 
 ---
 
